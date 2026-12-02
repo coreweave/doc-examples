@@ -1,0 +1,363 @@
+# /// script
+# dependencies = [
+#     "marimo",
+#     "openai",
+#     "pyarrow",
+#     "unsloth[colab-new] @ git+https://github.com/unslothai/unsloth.git",
+#     "wandb",
+# ]
+# ///
+
+import marimo
+
+__generated_with = "0.25.2"
+app = marimo.App()
+
+
+@app.cell
+def _():
+    import marimo as mo
+
+    return (mo,)
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    # LoRA Inference with Weights & Biases
+
+    This demo shows how to create a Low-Rank Adaptation (LoRA), upload it to Weights & Biases as a model [artifact](https://docs.coreweave.com/products/wandb/artifacts), and run inference against it.
+
+    To generate the LoRA, you'll need to connect to a GPU runtime environment (**Runtime** > **Change runtime type** > **T4**), but once uploaded your LoRA will be available for chat completion requests from any environment. See [Weights & Biases Inference](https://docs.wandb.ai/inference) to learn more.
+
+    LoRA inference is currently set up for the following models:
+
+    * `Qwen/Qwen3.6-35B-A3B`
+    * `Qwen/Qwen3.8-27B`
+    * `google/gemma-4-26B-A4B-it`
+    * `nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16`
+    * `meta-llama/Llama-3.1-8B-Instruct`
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    ## Authenticate with Weights & Biases
+
+    Paste your [Forge API key](https://docs.coreweave.com/products/wandb/platform/hosting/iam/api-keys) into the password field below. Keep your key out of the notebook’s source code.
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    def _notify_submission(_value):
+        mo.status.toast(
+            "Credentials submitted",
+            "Run the next cell to verify them with W&B.",
+        )
+
+    wandb_api_form = (
+        mo.md("{api_key}")
+        .batch(
+            api_key=mo.ui.text(
+                kind="password",
+                label="Forge API key",
+                full_width=True,
+            )
+        )
+        .form(
+            submit_button_label="Connect to Weights & Biases",
+            bordered=True,
+            on_change=_notify_submission,
+        )
+    )
+
+    wandb_api_form
+    return (wandb_api_form,)
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    After submitting the API key, run the following cell to verify the credentials and load your available W&B entities.
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo, wandb, wandb_api_form):
+    from wandb.sdk.lib.service.service_connection import (
+        WandbApiFailedError as _WandbApiFailedError,
+    )
+
+    mo.stop(wandb_api_form.value is None)
+
+    _submission = wandb_api_form.value
+    _api_key = _submission["api_key"].strip()
+
+    try:
+        _login_ok = wandb.login(
+            key=_api_key or None,
+            relogin=bool(_api_key),
+            verify=True,
+            prompt=False,
+        )
+    except (wandb.errors.Error, ValueError):
+        _login_ok = False
+
+    mo.stop(
+        not _login_ok,
+        mo.callout("Check your API key or saved credentials, then connect again.", kind="danger"),
+    )
+
+    try:
+        _api = wandb.Api(timeout=15)
+        _viewer = _api.viewer
+    except (wandb.errors.Error, _WandbApiFailedError, ValueError):
+        mo.stop(
+            True,
+            mo.callout(
+                "W&B verified the credentials but could not retrieve your account entities.",
+                kind="danger",
+            ),
+        )
+
+    available_entities = sorted({
+        _value
+        for _value in (
+            getattr(_viewer, "username", None),
+            getattr(_viewer, "entity", None),
+            *_viewer.teams,
+        )
+        if _value
+    })
+    mo.stop(
+        not available_entities,
+        mo.callout(
+            "W&B authenticated successfully, but no personal or team entities were found.",
+            kind="danger",
+        ),
+    )
+
+    mo.callout(
+        mo.md("✓ Credentials verified. Choose a personal or team entity below."),
+        kind="success",
+    )
+    return (available_entities,)
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    ## Set your team and project
+
+    Run the following cell and specify your:
+
+    - Weights & Biases personal or team entity.
+    - A name for your [project](https://docs.coreweave.com/products/wandb/track/project-page#projects). The default project is `lora-inference`.
+
+    Then click **Select**.
+
+    > If the project doesn't exist, Weights & Biases creates it when the first run starts, provided you have write access.
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(available_entities, mo):
+    def _validate_wandb_target(value):
+        if value is None:
+            return None
+        if not value["entity"]:
+            return "Select a W&B entity."
+        if not value["project"].strip():
+            return "Enter a project name."
+        return None
+
+    def _notify_wandb_submission(_value):
+        mo.status.toast(
+            "W&B target selected",
+            "Run the next cell to confirm the destination.",
+        )
+
+    wandb_setup_form = (
+        mo.md("{entity}\n\n{project}\n\n")
+        .batch(
+            entity=mo.ui.dropdown(
+                options=available_entities,
+                value=available_entities[0],
+                label="W&B entity",
+                searchable=True,
+                full_width=True,
+            ),
+            project=mo.ui.text(
+                value="lora-inference",
+                label="Project",
+                full_width=True,
+            ),       
+        )
+        .form(
+            submit_button_label="Select",
+            validate=_validate_wandb_target,
+            on_change=_notify_wandb_submission,
+            bordered=True,
+        )
+    )
+
+    wandb_setup_form
+    return (wandb_setup_form,)
+
+
+@app.cell(hide_code=True)
+def _(mo, wandb_setup_form):
+    mo.stop(wandb_setup_form.value is None)
+
+    _submission = wandb_setup_form.value
+    _entity = _submission["entity"]
+    _project = _submission["project"].strip()
+
+    entity = _entity
+    project = _project
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    ## Lora details
+
+    Specify the configuration to your LoRaA
+    """)
+    return
+
+
+@app.cell
+def _():
+    # LoRA Details
+    BASE_MODEL = "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16"
+    LORA_RANK = 8
+    LORA_ALPHA = 32
+    return BASE_MODEL, LORA_ALPHA, LORA_RANK
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    ## Provision LoRA
+
+    In a production workflow, you would train/update your LoRA here as needed. For this inference demo, we're just creating an identity LoRA that has no effect on the base model's generations.
+    """)
+    return
+
+
+@app.cell
+def _(BASE_MODEL, LORA_ALPHA, LORA_RANK):
+    import subprocess
+    import sys
+    import os
+    import tempfile
+    import shutil
+    import wandb
+    from unsloth import FastLanguageModel
+    from openai import AsyncOpenAI
+    import asyncio
+
+    # Create temp directory
+    lora_dir = tempfile.mkdtemp(prefix="identity_lora_")
+
+    print(f"Loading model: {BASE_MODEL}")
+    model, tokenizer = FastLanguageModel.from_pretrained(
+        model_name=BASE_MODEL,
+        max_seq_length=1024,
+        dtype=None,
+        load_in_4bit=True,
+    )
+
+    # Create identity LoRA
+    model = FastLanguageModel.get_peft_model(
+        model,
+        r=LORA_RANK,
+        lora_alpha=LORA_ALPHA,
+        target_modules=["q_proj", "k_proj", "v_proj", "o_proj",
+                       "gate_proj", "up_proj", "down_proj"],
+        lora_dropout=0,
+        bias="none",
+        use_gradient_checkpointing="unsloth",
+        random_state=3407,
+    )
+
+    # Save LoRA to disk before uploading for inference
+    print(f"Saving to {lora_dir}")
+    model.save_pretrained(lora_dir)
+    tokenizer.save_pretrained(lora_dir)
+    return AsyncOpenAI, lora_dir, wandb
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    ## Upload Artifact
+
+    Once your LoRA has been prepared, you can upload it to Weights & Biases as an artifact. Make sure to set the storage region to be `coreweave-us` to enable LoRA inference.
+    """)
+    return
+
+
+@app.cell
+def _(BASE_MODEL, PROJECT, RUN_NAME, TEAM, lora_dir, wandb):
+    with wandb.init(entity=TEAM, project=PROJECT, name=RUN_NAME) as run:
+
+        artifact = wandb.Artifact(
+            name="LoRA_Nemotron",
+            type="lora",
+            metadata={"wandb.base_model": BASE_MODEL},
+            storage_region="coreweave-us",
+        )
+        artifact.add_dir(lora_dir)
+        run.log_artifact(artifact)
+        artifact.wait()
+    return (artifact,)
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    ## LoRA Inference Requests
+
+    Once your LoRA has been uploaded as an artifact, it is ready to be used in inference requests. The artifact's path consists of the team, project, artifact name, and artifact version number:
+
+    `wandb-artifact:///<team>/<project>/<artifact>:<version>`
+
+    Version is inferred automatically based on the number of times an artifact has been updated. For instance, to make a request to the version of a deep research agent that was trained 10 steps into an RL run, you might set the model name to something like:
+
+    `wandb-artifact:///wb-training/deep-research/agent-001:v10`
+    """)
+    return
+
+
+@app.cell
+async def _(AsyncOpenAI, PROJECT, RUN_NAME, TEAM, WANDB_API_KEY, artifact):
+    model_name = f"wandb-artifact:///{TEAM}/{PROJECT}/{RUN_NAME}:{artifact.version}"
+    print(f"Model name: {model_name}")
+
+    client = AsyncOpenAI(
+        api_key=WANDB_API_KEY,
+        base_url="https://api.inference.wandb.ai/v1"
+    )
+
+    response = await client.chat.completions.create(
+        model=model_name,
+        messages=[
+            {"role": "user", "content": "Say 'Hello World!' and nothing else."}
+        ],
+        max_tokens=10
+    )
+    print(f"Response: {response.choices[0].message.content}")
+    return
+
+
+if __name__ == "__main__":
+    app.run()
