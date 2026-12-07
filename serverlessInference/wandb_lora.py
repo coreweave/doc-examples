@@ -231,20 +231,71 @@ def _(mo):
     mo.md(r"""
     ## LoRA details
 
-    Set the base model and LoRA configuration. The base model must be one of the [supported base models](https://docs.coreweave.com/products/inference/serverless/lora#supported-base-models).
+    Set the base model and LoRA configuration. This notebook uses `meta-llama/Llama-3.1-8B-Instruct`, one of the [supported base models](https://docs.coreweave.com/products/inference/serverless/lora#supported-base-models).
+
+    ### Get access to the base model
+
+    `meta-llama/Llama-3.1-8B-Instruct` is a gated model. You must request access from Meta on Hugging Face before this notebook can download it.
+
+    1. Sign in to [Hugging Face](https://huggingface.co) and open the [model page](https://huggingface.co/meta-llama/Llama-3.1-8B-Instruct).
+    2. Accept the Llama 3.1 Community License. Approval can take a short time.
+    3. Create a [Hugging Face access token](https://huggingface.co/settings/tokens) with read access.
+    4. Paste the token into the field below.
+
+    Without access, the model download fails.
     """)
     return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    hf_token_form = (
+        mo.md("{hf_token}")
+        .batch(
+            hf_token=mo.ui.text(
+                kind="password",
+                label="Hugging Face access token",
+                full_width=True,
+            )
+        )
+        .form(
+            submit_button_label="Set token",
+            bordered=True,
+        )
+    )
+
+    hf_token_form
+    return (hf_token_form,)
+
+
+@app.cell(hide_code=True)
+def _(hf_token_form, mo):
+    import os as _os
+
+    mo.stop(hf_token_form.value is None)
+
+    _token = hf_token_form.value["hf_token"].strip()
+    mo.stop(
+        not _token,
+        mo.callout("Enter a Hugging Face access token.", kind="danger"),
+    )
+
+    _os.environ["HF_TOKEN"] = _token
+    hf_token_ready = True
+
+    mo.callout(mo.md("✓ Hugging Face token set."), kind="success")
+    return (hf_token_ready,)
 
 
 @app.cell
 def _():
     # LoRA Details
-    BASE_MODEL = "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16"
+    BASE_MODEL = "meta-llama/Llama-3.1-8B-Instruct"
     LORA_RANK = 8
     LORA_ALPHA = 32
 
     # Artifact and run names
-    ARTIFACT_NAME = "lora-nemotron"
+    ARTIFACT_NAME = "lora-llama"
     RUN_NAME = "model-001"
     return ARTIFACT_NAME, BASE_MODEL, LORA_ALPHA, LORA_RANK, RUN_NAME
 
@@ -260,7 +311,9 @@ def _(mo):
 
 
 @app.cell
-def _(BASE_MODEL, LORA_ALPHA, LORA_RANK):
+def _(BASE_MODEL, LORA_ALPHA, LORA_RANK, hf_token_ready, mo):
+    mo.stop(not hf_token_ready)
+
     import subprocess
     import sys
     import os
