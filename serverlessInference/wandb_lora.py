@@ -17,8 +17,9 @@ app = marimo.App()
 @app.cell
 def _():
     import marimo as mo
+    import wandb
 
-    return (mo,)
+    return mo, wandb
 
 
 @app.cell(hide_code=True)
@@ -28,15 +29,9 @@ def _(mo):
 
     This demo shows how to create a Low-Rank Adaptation (LoRA), upload it to Weights & Biases as a model [artifact](https://docs.coreweave.com/products/wandb/artifacts), and run inference against it.
 
-    To generate the LoRA, you'll need to connect to a GPU runtime environment (**Runtime** > **Change runtime type** > **T4**), but once uploaded your LoRA will be available for chat completion requests from any environment. See [Weights & Biases Inference](https://docs.wandb.ai/inference) to learn more.
+    To generate the LoRA, you need to run this notebook in an environment with a GPU. After you upload the LoRA, you can use it for chat completion requests from any environment. See [Weights & Biases Inference](https://docs.wandb.ai/inference) to learn more.
 
-    LoRA inference is currently set up for the following models:
-
-    * `Qwen/Qwen3.6-35B-A3B`
-    * `Qwen/Qwen3.8-27B`
-    * `google/gemma-4-26B-A4B-it`
-    * `nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16`
-    * `meta-llama/Llama-3.1-8B-Instruct`
+    For the base models that support LoRA inference, see [Supported base models](https://docs.coreweave.com/products/inference/serverless/lora#supported-base-models).
     """)
     return
 
@@ -142,11 +137,13 @@ def _(mo, wandb, wandb_api_form):
         ),
     )
 
+    api_key = _api_key
+
     mo.callout(
         mo.md("✓ Credentials verified. Choose a personal or team entity below."),
         kind="success",
     )
-    return (available_entities,)
+    return api_key, available_entities
 
 
 @app.cell(hide_code=True)
@@ -221,15 +218,20 @@ def _(mo, wandb_setup_form):
 
     entity = _entity
     project = _project
-    return
+
+    mo.callout(
+        mo.md(f"✓ Selected `{entity}/{project}`."),
+        kind="success",
+    )
+    return entity, project
 
 
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    ## Lora details
+    ## LoRA details
 
-    Specify the configuration to your LoRaA
+    Set the base model and LoRA configuration. The base model must be one of the [supported base models](https://docs.coreweave.com/products/inference/serverless/lora#supported-base-models).
     """)
     return
 
@@ -240,7 +242,11 @@ def _():
     BASE_MODEL = "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16"
     LORA_RANK = 8
     LORA_ALPHA = 32
-    return BASE_MODEL, LORA_ALPHA, LORA_RANK
+
+    # Artifact and run names
+    ARTIFACT_NAME = "lora-nemotron"
+    RUN_NAME = "model-001"
+    return ARTIFACT_NAME, BASE_MODEL, LORA_ALPHA, LORA_RANK, RUN_NAME
 
 
 @app.cell(hide_code=True)
@@ -260,7 +266,6 @@ def _(BASE_MODEL, LORA_ALPHA, LORA_RANK):
     import os
     import tempfile
     import shutil
-    import wandb
     from unsloth import FastLanguageModel
     from openai import AsyncOpenAI
     import asyncio
@@ -293,7 +298,7 @@ def _(BASE_MODEL, LORA_ALPHA, LORA_RANK):
     print(f"Saving to {lora_dir}")
     model.save_pretrained(lora_dir)
     tokenizer.save_pretrained(lora_dir)
-    return AsyncOpenAI, lora_dir, wandb
+    return AsyncOpenAI, lora_dir
 
 
 @app.cell(hide_code=True)
@@ -307,11 +312,11 @@ def _(mo):
 
 
 @app.cell
-def _(BASE_MODEL, PROJECT, RUN_NAME, TEAM, lora_dir, wandb):
-    with wandb.init(entity=TEAM, project=PROJECT, name=RUN_NAME) as run:
+def _(ARTIFACT_NAME, BASE_MODEL, RUN_NAME, entity, lora_dir, project, wandb):
+    with wandb.init(entity=entity, project=project, name=RUN_NAME) as run:
 
         artifact = wandb.Artifact(
-            name="LoRA_Nemotron",
+            name=ARTIFACT_NAME,
             type="lora",
             metadata={"wandb.base_model": BASE_MODEL},
             storage_region="coreweave-us",
@@ -327,9 +332,9 @@ def _(mo):
     mo.md(r"""
     ## LoRA Inference Requests
 
-    Once your LoRA has been uploaded as an artifact, it is ready to be used in inference requests. The artifact's path consists of the team, project, artifact name, and artifact version number:
+    Once your LoRA has been uploaded as an artifact, it is ready to be used in inference requests. The artifact's path consists of the entity, project, artifact name, and artifact version number:
 
-    `wandb-artifact:///<team>/<project>/<artifact>:<version>`
+    `wandb-artifact:///<entity>/<project>/<artifact>:<version>`
 
     Version is inferred automatically based on the number of times an artifact has been updated. For instance, to make a request to the version of a deep research agent that was trained 10 steps into an RL run, you might set the model name to something like:
 
@@ -339,12 +344,12 @@ def _(mo):
 
 
 @app.cell
-async def _(AsyncOpenAI, PROJECT, RUN_NAME, TEAM, WANDB_API_KEY, artifact):
-    model_name = f"wandb-artifact:///{TEAM}/{PROJECT}/{RUN_NAME}:{artifact.version}"
+async def _(AsyncOpenAI, api_key, artifact, entity, project):
+    model_name = f"wandb-artifact:///{entity}/{project}/{artifact.name}"
     print(f"Model name: {model_name}")
 
     client = AsyncOpenAI(
-        api_key=WANDB_API_KEY,
+        api_key=api_key,
         base_url="https://api.inference.wandb.ai/v1"
     )
 
