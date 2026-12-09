@@ -1,9 +1,12 @@
 # /// script
+# requires-python = ">=3.13"
 # dependencies = [
 #     "marimo",
+#     "accelerate",
 #     "openai",
-#     "pyarrow",
-#     "unsloth[colab-new] @ git+https://github.com/unslothai/unsloth.git",
+#     "peft",
+#     "torch",
+#     "transformers",
 #     "wandb",
 # ]
 # ///
@@ -29,7 +32,7 @@ def _(mo):
 
     This demo shows how to create a Low-Rank Adaptation (LoRA), upload it to Weights & Biases as a model [artifact](https://docs.coreweave.com/products/wandb/artifacts), and run inference against it.
 
-    To generate the LoRA, you need to run this notebook in an environment with a GPU. After you upload the LoRA, you can use it for chat completion requests from any environment. See [Weights & Biases Inference](https://docs.wandb.ai/inference) to learn more.
+    This notebook creates an identity LoRA, which doesn't train anything, so you don't need a GPU. After you upload the LoRA, you can use it for chat completion requests from any environment. See [Weights & Biases Inference](https://docs.wandb.ai/inference) to learn more.
 
     For the base models that support LoRA inference, see [Supported base models](https://docs.coreweave.com/products/inference/serverless/lora#supported-base-models).
     """)
@@ -314,43 +317,50 @@ def _(mo):
 def _(BASE_MODEL, LORA_ALPHA, LORA_RANK, hf_token_ready, mo):
     mo.stop(not hf_token_ready)
 
-    import subprocess
-    import sys
-    import os
     import tempfile
-    import shutil
-    from unsloth import FastLanguageModel
+
     from openai import AsyncOpenAI
-    import asyncio
+    from peft import LoraConfig, get_peft_model
+    from peft.tuners.lora import LoraLayer
+    from transformers import AutoConfig, AutoModelForCausalLM, AutoTokenizer
+    from accelerate import init_empty_weights
 
     # Create temp directory
     lora_dir = tempfile.mkdtemp(prefix="identity_lora_")
 
-    print(f"Loading model: {BASE_MODEL}")
-    model, tokenizer = FastLanguageModel.from_pretrained(
-        model_name=BASE_MODEL,
-        max_seq_length=1024,
-        dtype=None,
-        load_in_4bit=True,
+    # Build the model structure without downloading or allocating the base
+    # weights. Only the LoRA matrices are created, so no GPU is needed.
+    print(f"Loading model config: {BASE_MODEL}")
+    with init_empty_weights():
+        base_model = AutoModelForCausalLM.from_config(
+            AutoConfig.from_pretrained(BASE_MODEL)
+        )
+
+    peft_model = get_peft_model(
+        base_model,
+        LoraConfig(
+            r=LORA_RANK,
+            lora_alpha=LORA_ALPHA,
+            target_modules=["q_proj", "k_proj", "v_proj", "o_proj",
+                            "gate_proj", "up_proj", "down_proj"],
+            lora_dropout=0,
+            bias="none",
+            task_type="CAUSAL_LM",
+        ),
     )
 
-    # Create identity LoRA
-    model = FastLanguageModel.get_peft_model(
-        model,
-        r=LORA_RANK,
-        lora_alpha=LORA_ALPHA,
-        target_modules=["q_proj", "k_proj", "v_proj", "o_proj",
-                       "gate_proj", "up_proj", "down_proj"],
-        lora_dropout=0,
-        bias="none",
-        use_gradient_checkpointing="unsloth",
-        random_state=3407,
-    )
+    # Materialize the LoRA matrices. Initialization sets B to zeros, so the
+    # adapter is an identity: it has no effect on the base model's output.
+    for _module in peft_model.modules():
+        if isinstance(_module, LoraLayer):
+            _module.lora_A["default"].to_empty(device="cpu")
+            _module.lora_B["default"].to_empty(device="cpu")
+            _module.reset_lora_parameters("default", True)
 
     # Save LoRA to disk before uploading for inference
     print(f"Saving to {lora_dir}")
-    model.save_pretrained(lora_dir)
-    tokenizer.save_pretrained(lora_dir)
+    peft_model.save_pretrained(lora_dir)
+    AutoTokenizer.from_pretrained(BASE_MODEL).save_pretrained(lora_dir)
     return AsyncOpenAI, lora_dir
 
 
