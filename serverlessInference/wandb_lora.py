@@ -54,6 +54,13 @@ def _(mo):
 
 @app.cell(hide_code=True)
 def _(mo):
+    def _validate_api_key(value):
+        if value is None:
+            return None
+        if not value["api_key"].strip():
+            return "Enter your Forge API key."
+        return None
+
     def _notify_submission(_value):
         mo.status.toast(
             "Credentials submitted",
@@ -71,6 +78,7 @@ def _(mo):
         )
         .form(
             submit_button_label="Connect to Weights & Biases",
+            validate=_validate_api_key,
             bordered=True,
             on_change=_notify_submission,
         )
@@ -101,8 +109,8 @@ def _(mo, wandb, wandb_api_form):
 
     try:
         _login_ok = wandb.login(
-            key=_api_key or None,
-            relogin=bool(_api_key),
+            key=_api_key,
+            relogin=True,
             verify=True,
             prompt=False,
         )
@@ -111,7 +119,7 @@ def _(mo, wandb, wandb_api_form):
 
     mo.stop(
         not _login_ok,
-        mo.callout("Check your API key or saved credentials, then connect again.", kind="danger"),
+        mo.callout("Check your API key, then connect again.", kind="danger"),
     )
 
     try:
