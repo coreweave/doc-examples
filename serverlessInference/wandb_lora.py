@@ -409,13 +409,13 @@ def _(mo):
     mo.md(r"""
     ## LoRA Inference Requests
 
-    Once your LoRA has been uploaded as an artifact, it is ready to be used in inference requests. The artifact's path consists of the entity, project, artifact name, and artifact version number:
+    Once your LoRA has been uploaded as an artifact, it is ready to be used in inference requests. The artifact's path consists of the entity, project, artifact name, and artifact version:
 
     `wandb-artifact:///<entity>/<project>/<artifact>:<version>`
 
-    Version is inferred automatically based on the number of times an artifact has been updated. For instance, to make a request to the version of a deep research agent that was trained 10 steps into an RL run, you might set the model name to something like:
+    Weights & Biases assigns the artifact version automatically. It increases by one each time you upload a new version of the same artifact, so `v0` is the first upload, `v1` is the second, and so on. The version number is not a training step. After the upload finishes, the notebook reads the version from the uploaded artifact. For example, the second upload of the `lora-llama` artifact in the `lora-inference` project of the `my-team` entity has this model name:
 
-    `wandb-artifact:///wb-training/deep-research/agent-001:v10`
+    `wandb-artifact:///my-team/lora-inference/lora-llama:v1`
     """)
     return
 
