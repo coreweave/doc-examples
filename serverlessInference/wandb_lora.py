@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 CoreWeave, Inc.
+# SPDX-License-Identifier: MIT
+
 # /// script
 # requires-python = ">=3.13"
 # dependencies = [
