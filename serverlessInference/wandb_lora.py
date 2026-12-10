@@ -394,7 +394,22 @@ def _(mo):
 
 
 @app.cell
-def _(ARTIFACT_NAME, BASE_MODEL, RUN_NAME, entity, lora_dir, lora_tmp, project, wandb):
+def _(ARTIFACT_NAME, BASE_MODEL, RUN_NAME, entity, lora_dir, lora_tmp, mo, project, wandb):
+    from pathlib import Path as _Path
+
+    # The adapter files are deleted after each upload. If this cell reruns
+    # on its own, stop with instructions instead of a confusing path error.
+    mo.stop(
+        not _Path(lora_dir).is_dir(),
+        mo.callout(
+            mo.md(
+                "The local adapter files were already deleted after the last upload. "
+                "Rerun the **Provision LoRA** cell to rebuild the adapter."
+            ),
+            kind="warn",
+        ),
+    )
+
     try:
         with wandb.init(entity=entity, project=project, name=RUN_NAME) as run:
 
