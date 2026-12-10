@@ -64,7 +64,7 @@ def _(mo):
     def _notify_submission(_value):
         mo.status.toast(
             "Credentials submitted",
-            "Run the next cell to verify them with W&B.",
+            "Run the next cell to verify them with Weights & Biases.",
         )
 
     wandb_api_form = (
@@ -91,7 +91,7 @@ def _(mo):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    After submitting the API key, run the following cell to verify the credentials and load your available W&B entities.
+    After submitting the API key, run the following cell to verify the credentials and load your available Weights & Biases entities.
     """)
     return
 
@@ -129,7 +129,7 @@ def _(mo, wandb, wandb_api_form):
         mo.stop(
             True,
             mo.callout(
-                "W&B verified the credentials but could not retrieve your account entities.",
+                "Weights & Biases verified the credentials but could not retrieve your account entities.",
                 kind="danger",
             ),
         )
@@ -186,14 +186,14 @@ def _(available_entities, default_entity, mo):
         if value is None:
             return None
         if not value["entity"]:
-            return "Select a W&B entity."
+            return "Select a Weights & Biases entity."
         if not value["project"].strip():
             return "Enter a project name."
         return None
 
     def _notify_wandb_submission(_value):
         mo.status.toast(
-            "W&B target selected",
+            "Weights & Biases target selected",
             "Run the next cell to confirm the destination.",
         )
 
@@ -203,7 +203,7 @@ def _(available_entities, default_entity, mo):
             entity=mo.ui.dropdown(
                 options=available_entities,
                 value=default_entity,
-                label="W&B entity",
+                label="Weights & Biases entity",
                 searchable=True,
                 full_width=True,
             ),
