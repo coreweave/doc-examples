@@ -340,7 +340,10 @@ def _(BASE_MODEL, LORA_ALPHA, LORA_RANK, hf_token_ready, mo):
     from accelerate import init_empty_weights
 
     # Create temp directory
-    lora_dir = tempfile.mkdtemp(prefix="identity_lora_")
+    # Keep the TemporaryDirectory object alive until the upload finishes.
+    # Python also removes the folder if the notebook exits first.
+    lora_tmp = tempfile.TemporaryDirectory(prefix="identity_lora_")
+    lora_dir = lora_tmp.name
 
     # Build the model structure without downloading or allocating the base
     # weights. Only the LoRA matrices are created, so no GPU is needed.
@@ -375,7 +378,7 @@ def _(BASE_MODEL, LORA_ALPHA, LORA_RANK, hf_token_ready, mo):
     print(f"Saving to {lora_dir}")
     peft_model.save_pretrained(lora_dir)
     AutoTokenizer.from_pretrained(BASE_MODEL).save_pretrained(lora_dir)
-    return AsyncOpenAI, lora_dir
+    return AsyncOpenAI, lora_dir, lora_tmp
 
 
 @app.cell(hide_code=True)
@@ -384,23 +387,29 @@ def _(mo):
     ## Upload Artifact
 
     Once your LoRA has been prepared, you can upload it to Weights & Biases as an artifact. Make sure to set the storage region to be `coreweave-us` to enable LoRA inference.
+
+    After the upload finishes, the notebook deletes the local adapter files. To upload again, rerun the **Provision LoRA** cell to rebuild the adapter.
     """)
     return
 
 
 @app.cell
-def _(ARTIFACT_NAME, BASE_MODEL, RUN_NAME, entity, lora_dir, project, wandb):
-    with wandb.init(entity=entity, project=project, name=RUN_NAME) as run:
+def _(ARTIFACT_NAME, BASE_MODEL, RUN_NAME, entity, lora_dir, lora_tmp, project, wandb):
+    try:
+        with wandb.init(entity=entity, project=project, name=RUN_NAME) as run:
 
-        artifact = wandb.Artifact(
-            name=ARTIFACT_NAME,
-            type="lora",
-            metadata={"wandb.base_model": BASE_MODEL},
-            storage_region="coreweave-us",
-        )
-        artifact.add_dir(lora_dir)
-        run.log_artifact(artifact)
-        artifact.wait()
+            artifact = wandb.Artifact(
+                name=ARTIFACT_NAME,
+                type="lora",
+                metadata={"wandb.base_model": BASE_MODEL},
+                storage_region="coreweave-us",
+            )
+            artifact.add_dir(lora_dir)
+            run.log_artifact(artifact)
+            artifact.wait()
+    finally:
+        # Remove the local adapter files, whether or not the upload succeeded.
+        lora_tmp.cleanup()
     return (artifact,)
 
 
