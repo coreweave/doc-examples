@@ -134,19 +134,15 @@ def _(mo, wandb, wandb_api_form):
             ),
         )
 
-    available_entities = sorted({
-        _value
-        for _value in (
-            getattr(_viewer, "username", None),
-            getattr(_viewer, "entity", None),
-            *_viewer.teams,
-        )
-        if _value
-    })
+    # The default entity comes first, followed by the account's teams.
+    default_entity = getattr(_viewer, "entity", None) or None
+    available_entities = ([default_entity] if default_entity else []) + sorted(
+        {_team for _team in _viewer.teams if _team and _team != default_entity}
+    )
     mo.stop(
         not available_entities,
         mo.callout(
-            "W&B authenticated successfully, but no personal or team entities were found.",
+            "Weights & Biases authenticated successfully, but no default entity or teams were found.",
             kind="danger",
         ),
     )
@@ -154,10 +150,17 @@ def _(mo, wandb, wandb_api_form):
     api_key = _api_key
 
     mo.callout(
-        mo.md("✓ Credentials verified. Choose a personal or team entity below."),
+        mo.md(
+            "✓ Credentials verified. "
+            + (
+                "Confirm your default entity or choose a team below."
+                if default_entity
+                else "You have no default entity. Choose a team below."
+            )
+        ),
         kind="success",
     )
-    return api_key, available_entities
+    return api_key, available_entities, default_entity
 
 
 @app.cell(hide_code=True)
@@ -167,7 +170,7 @@ def _(mo):
 
     Run the following cell and specify your:
 
-    - Weights & Biases personal or team entity.
+    - Weights & Biases entity: your default entity or one of your teams.
     - A name for your [project](https://docs.coreweave.com/products/wandb/track/project-page#projects). The default project is `lora-inference`.
 
     Then click **Select**.
@@ -178,7 +181,7 @@ def _(mo):
 
 
 @app.cell(hide_code=True)
-def _(available_entities, mo):
+def _(available_entities, default_entity, mo):
     def _validate_wandb_target(value):
         if value is None:
             return None
@@ -199,7 +202,7 @@ def _(available_entities, mo):
         .batch(
             entity=mo.ui.dropdown(
                 options=available_entities,
-                value=available_entities[0],
+                value=default_entity,
                 label="W&B entity",
                 searchable=True,
                 full_width=True,
