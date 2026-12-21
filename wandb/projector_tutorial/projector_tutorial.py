@@ -131,7 +131,7 @@ def _(mo):
     Run the following cell and specify your:
 
     - Weights & Biases team entity.
-    - A name for your [project](https://docs.coreweave.com/products/wandb/track/project-page#projects). The default project is `artifacts-ttl-demo`.
+    - A name for your [project](https://docs.coreweave.com/products/wandb/track/project-page#projects). The default project is set to `embedding_tutorial`.
 
     Then select **Use this Weights & Biases target**.
 
