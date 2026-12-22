@@ -45,24 +45,14 @@ def _(mo):
 
 @app.cell
 def _():
-    import marimo as mo
-
-    return (mo,)
-
-
-@app.cell
-def _():
     # Import dependencies
-
+    import marimo as mo
     import os
     import wandb
     import wandb_workspaces.workspaces as ws
     import wandb_workspaces.reports.v2 as wr # We use the Reports API for adding panels
 
-    # Improve output formatting
-    # magic command not supported in marimo; please file an issue to add support
-    # %load_ext rich
-    return wandb, wr, ws
+    return mo, wandb, wr, ws
 
 
 @app.cell(hide_code=True)
@@ -181,7 +171,7 @@ def _(mo):
     Run the following cell and specify your:
 
     - Weights & Biases team entity.
-    - A name for your [project](https://docs.coreweave.com/products/wandb/track/project-page#projects). The default project is set to `custom_tf_training_loops`.
+    - A name for your [project](https://docs.coreweave.com/products/wandb/track/project-page#projects). The default project is set to `workspace-api-example`.
 
     Then select **Use this Weights & Biases target**.
 
@@ -255,21 +245,6 @@ def _(mo):
 
     Create a new project or load an existing workspace with its unique `Saved view` URL. For this notebook, we will create a new workspace to use.
     """)
-    return
-
-
-@app.cell
-def _():
-    # Alternatively, you can load an existing view from a W&B via URL with ws.Workspace.from_url
-
-    # wandb.login()
-
-    # workspace = ws.Workspace.from_url("https://wandb.ai/[SOURCE-ENTITY]/[SOURCE-USER]?nw=abc").
-
-    #  workspace = ws.Workspace(
-    #  entity="NEW-ENTITY",
-    #  project=NEW-PROJECT,
-    #  name="NEW-SAVED-VIEW-NAME",)
     return
 
 
