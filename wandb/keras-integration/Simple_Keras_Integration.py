@@ -22,9 +22,9 @@ def _(mo):
     mo.md(r"""
     # Keras integration
 
-    This notebook shows how to integrate Weights & Biases with your Keras code to add experiment tracking to your pipeline.
+    This notebook shows how to track two differenct Keras experiments with Weights & Biases.
 
-    The first half of the notebook shows how to train a CIFAR-10 classifier and logs its hyperparameters, metrics, and model checkpoints. The second half of the notebook shows how to train a Fashion-MNIST classifier and uses a custom callback to log predictions for the same 100 validation images after each epoch,
+    The CIFAR-10 example shows how to record hyperparameters and set up logging for training metrics and model checkpoints. The Fashion-MNIST example adds a custom callback that logs predictions for the same 100 validation images after each epoch, so you can see which mistakes the model fixes over time.
     """)
     return
 
@@ -69,8 +69,7 @@ def _(mo):
     mo.md(r"""
     ## Authenticate with Weights & Biases
 
-
-    Paste your [Forge API key](https://docs.coreweave.com/products/wandb/platform/hosting/iam/api-keys) into the password field below. Keep your key out of the notebook’s source code.
+    Enter your [Forge API](https://docs.coreweave.com/products/wandb/platform/hosting/iam/api-keys) key in the password field and select **Connect to Weights & Biases**. Keep your key out of the notebook source.
     """)
     return
 
@@ -106,7 +105,7 @@ def _(mo):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    After submitting the API key, run the following cell to verify the credentials and load your available Weights & Biases entities.
+    Run the next cell to verify your credentials and list the Weights & Biases accounts and teams you can access.
     """)
     return
 
@@ -180,7 +179,7 @@ def _(mo):
     Run the following cell and specify your:
 
     - Weights & Biases team entity.
-    - A name for your [project](https://docs.coreweave.com/products/wandb/track/project-page#projects).
+    - A name for your [project](https://docs.coreweave.com/products/wandb/track/project-page#projects). The default project is `artifacts-ttl-demo`.
 
     Then select **Use this Weights & Biases target**.
 
@@ -217,7 +216,7 @@ def _(available_entities, mo):
                 full_width=True,
             ),
             project=mo.ui.text(
-                value="artifacts-ttl-demo",
+                value="keras-demo",
                 label="Project",
                 full_width=True,
             ),
@@ -250,11 +249,11 @@ def _(mo, wandb_setup_form):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    ## CIFAR10
+    ## CIFAR-10
 
     ### Retrieve and prepare the dataset
 
-    Let's download into memory the CIFAR-10 dataset. We will use TensorFlow's cifar10 to accomplish this:
+    Load CIFAR-10 with `cifar10.load_data()`. Keep every fifth training example and divide the pixel values in both splits by 255 to scale them to `[0, 1]`.
     """)
     return
 
@@ -282,7 +281,7 @@ def _(mo):
     mo.md(r"""
     ### Define the model
 
-    We define a standard CNN (with convolution and max-pooling) using Keras.
+    Build a convolutional neural network (CNN) for 32 × 32 color images. It uses convolutions and max pooling to extract features, then a softmax layer to predict probabilities for the 10 classes.
     """)
     return
 
@@ -314,9 +313,9 @@ def _(CLASS_NAMES, keras):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    ### Train the model
+    ### Configure the training run
 
-    Let's train the model defined in the previous cell. We want to remember what parameters we used for training the model, so let's define those values in a dictionary and pass that dictionary to Weights & Biases. To do this, we'll pass our dictionary to the config parameter to `wandb.init()`
+    Pass `experiment_config` to `wandb.init()` to record the model architecture, dataset, and training settings. The notebook uses the configured learning rate and loss function to compile the model. The training cell reads the epoch count and batch size from the same configuration.
     """)
     return
 
@@ -335,12 +334,12 @@ def _(Model, project, tf, wandb):
     # Initialize wandb with your project name
     with wandb.init(project=project, config=experiment_config) as run:
         config = wandb.config  # We'll use this to configure our experiment
-    
+
         # Initialize model like you usually do.
         tf.keras.backend.clear_session()
         model = Model()
         model.summary()
-    
+
         # Compile model like you usually do.
         # Notice that we use config, so our metadata matches what gets executed
         optimizer = tf.keras.optimizers.Adam(config.learning_rate) 
@@ -351,9 +350,9 @@ def _(Model, project, tf, wandb):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    Keras has several [callbacks system](https://keras.io/api/callbacks/) that enables users to separate model definition and the core training logic from other behaviors that occur during training and testing.
+    ### Train with Weights & Biases callbacks
 
-    For our use case, we'll pass the Weights & Biases `WandbMetricsLogger` and `WandbModelCheckpoint` to `model.fit`:
+    Keras callbacks let you log results and save models during `model.fit()`. At the end of each epoch, `WandbMetricsLogger` records training and validation metrics, and `WandbModelCheckpoint` saves a `.keras` file and logs it as a model artifact. [Keras callbacks](https://keras.io/api/callbacks/).
     """)
     return
 
@@ -380,9 +379,9 @@ def _(
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    ### Log test metrics
+    ### Log the CIFAR-10 error rate
 
-    Let's evaluate the test set and log the loss and accuracy to Weights & Biases:
+    After training, use `model.evaluate()` to compute loss and accuracy on the CIFAR-10 test split. The cell prints and logs the error percentage, `(1 - accuracy) * 100`, in a separate run named `test_set_metrics`. Training uses the same split for validation.
     """)
     return
 
@@ -393,43 +392,27 @@ def _(model, wandb, x_test, y_test):
 
         loss, accuracy = model.evaluate(x_test, y_test)
         print('Test Error Rate: ', round((1 - accuracy) * 100, 2))
-    
-        # With wandb.log, we can easily pass in metrics as key-value pairs.
+
+        # Log the error percentage to the evaluation run.
         run_test_set.log({'Test Error Rate': round((1 - accuracy) * 100, 2)})
-    return
-
-
-@app.cell
-def _():
-    # ## Log ...
-
-    # The `WandbEvalCallback` is an abstract base class to build Keras callbacks for primarily model prediction visualization and secondarily dataset visualization.
-
-    # This is a dataset and task agnostic abstract callback. To use this, inherit from this base callback class and implement the `add_ground_truth` and `add_model_prediction` methods.
-
-    # The `WandbEvalCallback` is a utility class that provides helpful methods to:
-
-    # - create data and prediction `wandb.Table` instances,
-    # - log data and prediction Tables as `wandb.Artifact`,
-    # - logs the data table `on_train_begin`,
-    # - logs the prediction table `on_epoch_end`.
-
-    # As an example, we have implemented `WandbClsEvalCallback` below for an image classification task. This example callback:
-    # - logs the validation data (`data_table`) to W&B,
-    # - performs inference and logs the prediction (`pred_table`) to W&B on every epoch end.
     return
 
 
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    ## Fashion MNIST
+    ## Fashion-MNIST
 
-    In this section, we create a Fashion-MNIST classifier for clothing images, using a frozen, pretrained `MobileNetV2` model.
+    This example trains a separate image classifier using a frozen, ImageNet-pretrained MobileNetV2 backbone.
 
-    To do this, we will define a custom callback class that logs the images and true labels for the validation examples, then logs the model’s predictions for those same images after each epoch. That lets you see which individual mistakes the model fixes as training progresses.
+    ### Log individual predictions with a custom callback
 
-    > Tip: The `WandbEvalCallback` is an abstract base class to build Keras callbacks for primarily model prediction visualization and secondarily dataset visualization.
+    `WandbEvalCallback` is an abstract base class that creates Weights & Biases Tables and logs them as artifacts. The subclass `WandbClsEvalCallback` fills in the tables by implementing two methods.
+
+    - `add_ground_truth()` records the images and class IDs for the first 100 validation examples before training starts.
+    - `add_model_predictions()` runs inference on the same images after each epoch and records each image, its true class, and the model's top prediction.
+
+    The validation loader preserves the order of examples so each prediction lines up with the right image and label. The prediction tables reuse references to the images saved in the dataset artifact.
     """)
     return
 
@@ -473,7 +456,7 @@ def _(WandbEvalCallback, np, tf, wandb):
               pred = self.model(tf.expand_dims(image, axis=0))
               argmax_pred = tf.argmax(pred, axis=-1).numpy()[0]
               preds.append(argmax_pred)
-      
+  
           return preds
 
     return (WandbClsEvalCallback,)
@@ -482,7 +465,9 @@ def _(WandbEvalCallback, np, tf, wandb):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    Create Dataset processing and Dataloaders functions
+    ### Define the data loaders
+
+    Define `get_dataloader()` to extract images and convert class IDs to one-hot labels. The helper shuffles the training split. It groups examples into batches for both splits and prefetches upcoming batches.
     """)
     return
 
@@ -523,15 +508,9 @@ def _(configs, tf):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    Function that retrieves the pretrained MobileNetV2 model:
-    """)
-    return
+    ### Configure the experiment
 
-
-@app.cell(hide_code=True)
-def _(mo):
-    mo.md(r"""
-    Set our config
+    The configuration sets the input shape, class count, batch size, and number of epochs. Weights & Biases also records `learning_rate` and `earlystopping_patience` as metadata. The training code uses Adam's default learning rate and a fixed 10-epoch schedule.
     """)
     return
 
@@ -554,9 +533,9 @@ def _():
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    ### Retrieve dataset
+    ### Load Fashion-MNIST
 
-    Let's download the Fashion MNIST data. We will use TensorFlow's `tfds` to do this:
+    Load the `train` and `test` splits with TensorFlow Datasets. Use `train` to fit the model and `test` as the validation split. Each example is a 28 × 28 grayscale image from one of 10 fashion categories. [Fashion-MNIST dataset](https://www.tensorflow.org/datasets/catalog/fashion_mnist).
     """)
     return
 
@@ -570,9 +549,7 @@ def _(tfds):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    During training we will use a dataloader to stream our dataset in batches. The following cell uses TensorFlow's `dataloader()` to do this for us:
-
-    > DataLoaders are essential for working with large datasets. Instead of forcing your computer to hold everything in memory at once, they pull small chunks of data from disk on the fly and feed them to your model in manageable batches.
+    Use `get_dataloader()` to build `trainloader` and `validloader`. Keras computes validation metrics over the full validation split.
     """)
     return
 
@@ -587,13 +564,11 @@ def _(configs, get_dataloader, train_ds, valid_ds):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    ### Define model
+    ### Define the model
 
-    For this experiment, we will use transfer learning to train our dataset using the `MobileNetV2` as our base model. To do this, we will use TensorFlow to retrieve `MovileNetV2`.
+    Use transfer learning with MobileNetV2. Set `include_top=False` to omit the ImageNet classification head and `backbone.trainable = False` to freeze the pretrained weights.
 
-    When we retrieve the model, we set `include_top=False` to tell TensorFlow to remove the last layers (the portion of the model that does classification) of the model. Then, we set the returned model object's trainable property to False (`model.trainable = False`) to freeze the base convolutional model.
-
-    These two steps enable us to define our own claasification layer and ensure that the base model (that learned basic image attributes) weights are not modified during training.
+    The model resizes each grayscale image to 32 × 32 and uses a trainable convolution to produce three channels for the backbone. Global average pooling summarizes the backbone's features, and a trainable dense layer predicts probabilities for the 10 Fashion-MNIST classes.
     """)
     return
 
@@ -608,7 +583,7 @@ def _(layers, models, tf):
         resize = layers.Resizing(32, 32)(inputs)
         neck = layers.Conv2D(3, (3,3), padding="same")(resize)
         preprocess_input = tf.keras.applications.mobilenet.preprocess_input(neck)
-    
+
         x = backbone(preprocess_input)
         x = layers.GlobalAveragePooling2D()(x)
         outputs = layers.Dense(configs["num_classes"], activation="softmax")(x)
@@ -621,10 +596,7 @@ def _(layers, models, tf):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    Let's call our `get_model()` function. We can check that we properly froze and added our own layers by looking the model's summary method. Note two things:
-
-    1. The last two layers consist of GlobalAveragePooling2D and Dense. These are the layers we defined in the previous cell.
-    2. There are both trainable and non-trainable parameters. There are ~50KB of trainable parameters and ~ 2.3MB of non-trainable parameters. This makes sense since we are only training the last few layers of the base model.
+    Build the model and inspect `base_model.summary()` for layer shapes and parameter counts. The input convolution and dense classifier account for the trainable parameters. The frozen MobileNetV2 backbone accounts for the non-trainable parameters.
     """)
     return
 
@@ -641,7 +613,7 @@ def _(configs, get_model, tf):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    Let's compile the model. In this step, we specify the optimizer and loss function we want to use:
+    Compile with Adam and categorical cross-entropy for the one-hot labels. Accuracy checks the highest-scoring class. Top-5 accuracy checks whether the true class is among the five highest-scoring classes.
     """)
     return
 
@@ -661,7 +633,7 @@ def _(mo):
     mo.md(r"""
     ### Train the model
 
-    The next cell trains the model. During training, we use the custom callback class, `WandbClsEvalCallback`, defined in an earlier cell:
+    Let's train the model. The metrics logger records training metrics at 10-batch intervals and logs a summary after each epoch. The checkpoint callback saves the model after each epoch, and `WandbClsEvalCallback` logs a new version of the prediction table. View the values logged, tracked in your Weights & Biases project.
     """)
     return
 
