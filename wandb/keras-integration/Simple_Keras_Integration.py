@@ -22,7 +22,7 @@ def _(mo):
     mo.md(r"""
     # Keras integration
 
-    This notebook shows how to track two differenct Keras experiments with Weights & Biases.
+    This notebook shows how to track two different Keras experiments with Weights & Biases.
 
     The CIFAR-10 example shows how to record hyperparameters and set up logging for training metrics and model checkpoints. The Fashion-MNIST example adds a custom callback that logs predictions for the same 100 validation images after each epoch, so you can see which mistakes the model fixes over time.
     """)
