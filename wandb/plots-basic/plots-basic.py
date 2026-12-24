@@ -129,7 +129,7 @@ def _(mo):
     Run the following cell and specify your:
 
     - Weights & Biases team entity.
-    - A name for your [project](https://docs.coreweave.com/products/wandb/track/project-page#projects). The default project is `artifacts-ttl-demo`.
+    - A name for your [project](https://docs.coreweave.com/products/wandb/track/project-page#projects). The default project is `basic_plots`.
 
     Then select **Use this Weights & Biases target**.
 
@@ -206,7 +206,7 @@ def _(mo, wandb_setup_form):
         mo.md(f"Using {entity} entity and {project} project."),
         kind="success",
     )
-    return
+    return entity, project
 
 
 @app.cell(hide_code=True)
@@ -218,9 +218,9 @@ def _(mo):
 
 
 @app.cell
-def _(math, random, wandb):
+def _(entity, math, project, random, wandb):
     # Start a new run
-    with wandb.init() as run:
+    with wandb.init(entity=entity, project=project) as run:
         offset = random.random()
     
         # At each time step in the model training loop
