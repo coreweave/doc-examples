@@ -109,35 +109,23 @@ def _():
     mo.md(r"""
     ## Authenticate with Weights & Biases
 
-    Paste your [Forge API key](https://docs.coreweave.com/products/wandb/platform/hosting/iam/api-keys) into the password field below. Keep your key out of the notebook’s source code.
+    Paste your [Forge API key](https://docs.coreweave.com/products/wandb/platform/hosting/iam/api-keys)
+    and select **Connect to Weights & Biases**. Enter your key each time you start
+    a fresh molab session. The key stays in memory for that session.
     """)
     return
 
 
 @app.cell(hide_code=True)
 def _():
-    def _notify_submission(_value):
-        mo.status.toast(
-            "Credentials submitted",
-            "Run the next cell to verify them with Weights & Biases.",
-        )
-
-    wandb_api_form = (
-        mo.md("{api_key}")
-        .batch(
-            api_key=mo.ui.text(
-                kind="password",
-                label="Forge API key",
-                full_width=True,
-            )
-        )
-        .form(
-            submit_button_label="Connect to Weights & Biases",
-            bordered=True,
-            on_change=_notify_submission,
-        )
+    wandb_api_form = mo.ui.text(
+        kind="password",
+        label="Forge API key",
+        full_width=True,
+    ).form(
+        submit_button_label="Connect to Weights & Biases",
+        clear_on_submit=True,
     )
-
     wandb_api_form
     return (wandb_api_form,)
 
@@ -145,8 +133,7 @@ def _():
 @app.cell(hide_code=True)
 def _():
     mo.md(r"""
-    After submitting your Forge API key, run the following cell to verify the
-    credentials and load your available Weights & Biases entities.
+    If the verification cell below is marked stale after you submit the form, run it to verify your key.
     """)
     return
 
@@ -158,57 +145,36 @@ def _(wandb_api_form):
     )
 
     mo.stop(wandb_api_form.value is None)
-
-    _submission = wandb_api_form.value
-    _api_key = _submission["api_key"].strip()
-
-    try:
-        _login_ok = wandb.login(
-            key=_api_key or None,
-            relogin=bool(_api_key),
-            verify=True,
-            prompt=False,
-        )
-    except (wandb.errors.Error, ValueError):
-        _login_ok = False
-
-    mo.stop(
-        not _login_ok,
-        mo.callout("Check your Forge API key or saved credentials, then connect again.", kind="danger"),
-    )
+    _api_key = wandb_api_form.value.strip()
+    mo.stop(not _api_key, mo.callout("Enter your Forge API key.", kind="danger"))
 
     try:
-        _api = wandb.Api(timeout=15)
+        _api = wandb.Api(api_key=_api_key, timeout=15)
         _viewer = _api.viewer
+        wandb.setup(wandb.Settings(api_key=_api_key, base_url=_api.settings["base_url"]))
     except (wandb.errors.Error, _WandbApiFailedError, ValueError):
         mo.stop(
             True,
             mo.callout(
-                "Weights & Biases verified the credentials but could not retrieve your account entities.",
+                "Could not authenticate with Weights & Biases. Check your Forge API key and try again.",
                 kind="danger",
             ),
         )
 
     available_entities = sorted({
         _value
-        for _value in (
-            getattr(_viewer, "entity", None),
-            *_viewer.teams,
-        )
+        for _value in (getattr(_viewer, "entity", None), *_viewer.teams)
         if _value
     })
     mo.stop(
         not available_entities,
         mo.callout(
-            "Weights & Biases authenticated successfully, but no personal or team entities were found.",
-            kind="danger",
+            "Authenticated with Weights & Biases, but no personal or team entities were found.",
+            kind="warn",
         ),
     )
 
-    mo.callout(
-        mo.md("✓ Credentials verified. Specify your team entity below."),
-        kind="success",
-    )
+    mo.callout("Authenticated with Weights & Biases.", kind="success")
     return (available_entities,)
 
 
