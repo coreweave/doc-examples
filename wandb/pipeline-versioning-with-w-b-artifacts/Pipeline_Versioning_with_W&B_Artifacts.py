@@ -264,7 +264,7 @@ def _(mo):
 @app.cell
 def _(TensorDataset, torchvision):
     def load_mnist(data_root, train_size=50_000):
-        # Skip the slow original mirror, keeping the fallback mirrors.
+        # Skip the original MNIST mirror to avoid slow downloads and HTTP 403 errors.
         torchvision.datasets.MNIST.mirrors = [
             mirror for mirror in torchvision.datasets.MNIST.mirrors
             if not mirror.startswith("http://yann.lecun.com")

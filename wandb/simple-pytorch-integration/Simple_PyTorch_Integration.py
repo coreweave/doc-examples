@@ -367,7 +367,7 @@ def _():
 
 @app.function
 def get_data(slice=5, train=True):
-    # remove slow mirror from list of MNIST mirrors
+    # Skip the original MNIST mirror to avoid slow downloads and HTTP 403 errors.
     torchvision.datasets.MNIST.mirrors = [
         mirror for mirror in torchvision.datasets.MNIST.mirrors
         if not mirror.startswith("http://yann.lecun.com")
