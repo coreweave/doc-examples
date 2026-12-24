@@ -55,7 +55,7 @@ def _(mo):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    After submitting the API key, run the following cell to verify the credentials and load your available Weights & Biases entities.
+    After submitting your Forge API key, run the following cell to verify it and load your available Weights & Biases entities.
     """)
     return
 
@@ -83,7 +83,7 @@ def _(mo, wandb, wandb_api_form):
 
     mo.stop(
         not _login_ok,
-        mo.callout("Check your API key or saved credentials, then connect again.", kind="danger"),
+        mo.callout("Check your Forge API key or saved credentials, then connect again.", kind="danger"),
     )
 
     try:
@@ -140,6 +140,8 @@ def _(mo):
 
 @app.cell(hide_code=True)
 def _(available_entities, mo):
+    from html import escape as _escape
+
     def _validate_wandb_target(value):
         if value is None:
             return None
@@ -149,10 +151,13 @@ def _(available_entities, mo):
             return "Enter a project name."
         return None
 
-    def _notify_wandb_submission(_value):
+    def _notify_wandb_submission(value):
+        if value is None:
+            return
+        destination = _escape(f"{value['entity']}/{value['project'].strip()}")
         mo.status.toast(
-            "Weights & Biases target selected",
-            "Run the next cell to confirm the destination.",
+            "Destination selected",
+            f"<code>{destination}</code>",
         )
 
     wandb_setup_form = (
@@ -222,29 +227,29 @@ def _(entity, math, project, random, wandb):
     # Start a new run
     with wandb.init(entity=entity, project=project) as run:
         offset = random.random()
-    
+
         # At each time step in the model training loop
         for run_step in range(20):
-    
+
           # Log basic experiment metrics, which show up as standard line plots in the UI
           run.log({
               "acc": math.log(1 + random.random() + run_step) + offset,
               "val_acc": math.log(1 + random.random() + run_step) + offset * random.random(),
           }, commit=False)
-    
+
           # Set up data to log in custom charts
           data = []
           for i in range(100):
             data.append([i, random.random() + math.log(1 + i) + offset + random.random()])
-      
+  
           # Create a table with the columns to plot
           table = wandb.Table(data=data, columns=["step", "height"])
-    
+
           # Use the table to populate various custom charts
           line_plot = wandb.plot.line(table, x='step', y='height', title='Line Plot')
           histogram = wandb.plot.histogram(table, value='height', title='Histogram')
           scatter = wandb.plot.scatter(table, x='step', y='height', title='Scatter Plot')
-      
+  
           # Log custom tables, which will show up in customizable charts in the UI
           run.log({'line_1': line_plot, 
                      'histogram_1': histogram, 
