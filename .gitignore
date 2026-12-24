@@ -4,4 +4,5 @@
 .DS_Store
 
 # marimo session cache
-__marimo__/
+**__marimo__/**
+**/wandb/**
