@@ -28,6 +28,7 @@ with app.setup:
     from torchvision.datasets import MNIST
     import wandb
 
+    # Skip the original MNIST mirror to avoid slow downloads and HTTP 403 errors.
     MNIST.mirrors = [
         mirror for mirror in MNIST.mirrors
         if "http://yann.lecun.com/" not in mirror
