@@ -56,7 +56,6 @@ def _():
 
     # Introduction to Weights & Biases
 
-    [![Open in molab](https://marimo.io/molab-shield.svg)](https://molab.marimo.io/github/wandb/examples/blob/main/marimo/intro-to-weights-biases/Intro_to_Weights_%26_Biases.py/server)
 
     A Weights & Biases run records one experiment's configuration, metrics, and outputs.
     This notebook starts with simulated metrics, then tracks real PyTorch training,
@@ -107,7 +106,7 @@ def _():
 @app.cell(hide_code=True)
 def _():
     mo.md(r"""
-    After submitting the API key, run the following cell to verify the
+    After submitting your Forge API key, run the following cell to verify the
     credentials and load your available Weights & Biases entities.
     """)
     return
@@ -136,7 +135,7 @@ def _(wandb_api_form):
 
     mo.stop(
         not _login_ok,
-        mo.callout("Check your API key or saved credentials, then connect again.", kind="danger"),
+        mo.callout("Check your Forge API key or saved credentials, then connect again.", kind="danger"),
     )
 
     try:
@@ -181,6 +180,11 @@ def _():
 
     Choose a personal or team entity and project names for both the simulated and training runs.
 
+    - The default simulation project is `basic-intro`.
+    - The default training project is `pytorch-intro`.
+
+    Then select **Use these Weights & Biases targets**.
+
     > If the project doesn't exist, Weights & Biases creates it when the first run starts, provided you have write access.
     """)
     return
@@ -188,6 +192,8 @@ def _():
 
 @app.cell(hide_code=True)
 def _(available_entities):
+    from html import escape as _escape
+
     def _validate_wandb_target(value):
         if value is None:
             return None
@@ -199,10 +205,16 @@ def _(available_entities):
             return "Enter a training project name."
         return None
 
-    def _notify_wandb_submission(_value):
+    def _notify_wandb_submission(value):
+        if value is None:
+            return
+        entity = value["entity"]
+        simulation_destination = _escape(f"{entity}/{value['simulation_project'].strip()}")
+        training_destination = _escape(f"{entity}/{value['training_project'].strip()}")
         mo.status.toast(
-            "Weights & Biases targets selected",
-            "Run the next cell to confirm the destinations.",
+            "Destinations selected",
+            f"Simulation <code>{simulation_destination}</code><br>"
+            f"Training <code>{training_destination}</code>",
         )
 
     wandb_setup_form = (
@@ -238,8 +250,6 @@ def _(available_entities):
     return (wandb_setup_form,)
 
 
-
-
 @app.cell(hide_code=True)
 def _(wandb_setup_form):
     mo.stop(wandb_setup_form.value is None)
@@ -249,6 +259,11 @@ def _(wandb_setup_form):
     simulation_project = _submission["simulation_project"].strip()
     training_project = _submission["training_project"].strip()
 
+    mo.callout(
+        f"Using {entity} entity with {simulation_project} for simulation "
+        f"and {training_project} for training.",
+        kind="success",
+    )
     return entity, simulation_project, training_project
 
 

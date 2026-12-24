@@ -133,7 +133,7 @@ def _(mo, wandb, wandb_api_form):
 
     mo.stop(
         not _login_ok,
-        mo.callout("Check your API key or saved credentials, then connect again.", kind="danger"),
+        mo.callout("Check your Forge API key or saved credentials, then connect again.", kind="danger"),
     )
 
     try:
@@ -179,7 +179,7 @@ def _(mo):
     Run the following cell and specify your:
 
     - Weights & Biases team entity.
-    - A name for your [project](https://docs.coreweave.com/products/wandb/track/project-page#projects). The default project is `artifacts-ttl-demo`.
+    - A name for your [project](https://docs.coreweave.com/products/wandb/track/project-page#projects). The default project is `keras-demo`.
 
     Then select **Use this Weights & Biases target**.
 
@@ -190,6 +190,8 @@ def _(mo):
 
 @app.cell(hide_code=True)
 def _(available_entities, mo):
+    from html import escape as _escape
+
     def _validate_wandb_target(value):
         if value is None:
             return None
@@ -199,10 +201,13 @@ def _(available_entities, mo):
             return "Enter a project name."
         return None
 
-    def _notify_wandb_submission(_value):
+    def _notify_wandb_submission(value):
+        if value is None:
+            return
+        destination = _escape(f"{value['entity']}/{value['project'].strip()}")
         mo.status.toast(
-            "Weights & Biases target selected",
-            "Run the next cell to confirm the destination.",
+            "Destination selected",
+            f"<code>{destination}</code>",
         )
 
     wandb_setup_form = (
@@ -243,7 +248,9 @@ def _(mo, wandb_setup_form):
 
     entity = _entity
     project = _project
-    return (project,)
+
+    mo.callout(f"Using {entity} entity and {project} project.", kind="success")
+    return entity, project
 
 
 @app.cell(hide_code=True)
@@ -321,7 +328,7 @@ def _(mo):
 
 
 @app.cell
-def _(Model, project, tf, wandb):
+def _(Model, entity, project, tf, wandb):
     experiment_config = {
         "learning_rate": 0.005,
         "epochs": 5,
@@ -332,7 +339,7 @@ def _(Model, project, tf, wandb):
     }
 
     # Initialize wandb with your project name
-    with wandb.init(project=project, config=experiment_config) as run:
+    with wandb.init(entity=entity, project=project, config=experiment_config) as run:
         config = wandb.config  # We'll use this to configure our experiment
 
         # Initialize model like you usually do.
@@ -387,8 +394,8 @@ def _(mo):
 
 
 @app.cell
-def _(model, wandb, x_test, y_test):
-    with wandb.init(name="test_set_metrics") as run_test_set:
+def _(entity, model, project, wandb, x_test, y_test):
+    with wandb.init(entity=entity, project=project, name="test_set_metrics") as run_test_set:
 
         loss, accuracy = model.evaluate(x_test, y_test)
         print('Test Error Rate: ', round((1 - accuracy) * 100, 2))
@@ -645,11 +652,13 @@ def _(
     WandbModelCheckpoint,
     base_model,
     configs,
+    entity,
+    project,
     trainloader,
     validloader,
     wandb,
 ):
-    with wandb.init(project='my-keras-project', config=configs) as run_1:
+    with wandb.init(entity=entity, project=project, config=configs) as run_1:
         _wandb_callbacks = [WandbMetricsLogger(log_freq=10), WandbModelCheckpoint(filepath='my_model_{epoch:02d}.keras'),
                             WandbClsEvalCallback(validloader, data_table_columns=['idx', 'image', 'ground_truth'],
                                                  pred_table_columns=['epoch', 'idx', 'image', 'ground_truth', 'prediction'])]

@@ -72,7 +72,7 @@ def _(mo):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    After submitting the API key, run the following cell to verify the
+    After submitting your Forge API key, run the following cell to verify the
     credentials and load your available Weights & Biases entities.
     """)
     return
@@ -101,7 +101,7 @@ def _(mo, wandb, wandb_api_form):
 
     mo.stop(
         not _login_ok,
-        mo.callout("Check your API key or saved credentials, then connect again.", kind="danger"),
+        mo.callout("Check your Forge API key or saved credentials, then connect again.", kind="danger"),
     )
 
     try:
@@ -147,7 +147,7 @@ def _(mo):
     Run the following cell and specify your:
 
     - Weights & Biases team entity.
-    - A name for your [project](https://docs.coreweave.com/products/wandb/track/project-page#projects). The default project is `artifacts-ttl-demo`.
+    - A name for your [project](https://docs.coreweave.com/products/wandb/track/project-page#projects). The default project is `wandb-quickstart`.
 
     Then select **Use this Weights & Biases target**.
 
@@ -158,6 +158,8 @@ def _(mo):
 
 @app.cell(hide_code=True)
 def _(available_entities, mo):
+    from html import escape as _escape
+
     def _validate_wandb_target(value):
         if value is None:
             return None
@@ -167,10 +169,13 @@ def _(available_entities, mo):
             return "Enter a project name."
         return None
 
-    def _notify_wandb_submission(_value):
+    def _notify_wandb_submission(value):
+        if value is None:
+            return
+        destination = _escape(f"{value['entity']}/{value['project'].strip()}")
         mo.status.toast(
-            "Weights & Biases target selected",
-            "Run the next cell to confirm the destination.",
+            "Destination selected",
+            f"<code>{destination}</code>",
         )
 
     wandb_setup_form = (
@@ -184,7 +189,7 @@ def _(available_entities, mo):
                 full_width=True,
             ),
             project=mo.ui.text(
-                value="",
+                value="wandb-quickstart",
                 label="Project",
                 full_width=True,
             ),
@@ -211,7 +216,9 @@ def _(mo, wandb_setup_form):
 
     entity = _entity
     project = _project
-    return (project,)
+
+    mo.callout(f"Using {entity} entity and {project} project.", kind="success")
+    return entity, project
 
 
 @app.cell(hide_code=True)
@@ -221,7 +228,7 @@ def _(mo):
 
     The following example simulates a simple training experiment and logs metrics to Weights & Biases.
 
-    First, define the Weights & Biases project name and a `config` dictionary. The config stores the input values for the experiment, such as the number of epochs and the learning rate.
+    Define a `config` dictionary with the input values for the experiment, such as the number of epochs and the learning rate.
 
     Next, initialize a Weights & Biases run with [`wandb.init()`](https://docs.wandb.ai/models/ref/python/functions/init). The run records the config, metrics, and other information from the training script.
 
@@ -239,14 +246,14 @@ def _(mo):
 
 
 @app.cell
-def _(project, random, wandb):
+def _(entity, project, random, wandb):
     # Dictionary with hyperparameters
     config = {
         'epochs' : 10,
         'lr' : 0.01
     }
 
-    with wandb.init(project=project, config=config) as run:
+    with wandb.init(entity=entity, project=project, config=config) as run:
         offset = random.random() / 5
         print(f"lr: {config['lr']}")
 
