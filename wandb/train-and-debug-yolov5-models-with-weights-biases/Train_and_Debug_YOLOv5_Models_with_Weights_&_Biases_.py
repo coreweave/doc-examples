@@ -76,8 +76,6 @@ def _():
     <img class="wandb-config-logo--light" src="https://raw.githubusercontent.com/wandb/docs/main/icons/Endorsed_primary_blackwhite.svg" width="400" alt="Weights & Biases by CoreWeave" />
     <img class="wandb-config-logo--dark" src="https://raw.githubusercontent.com/wandb/docs/main/icons/Endorsed_primary_goldwhite.svg" width="400" alt="Weights & Biases by CoreWeave" />
 
-    [![Open in molab](https://marimo.io/molab-shield.svg)](https://molab.marimo.io/github/wandb/examples/blob/main/marimo/train-and-debug-yolov5-models-with-weights-biases/Train_and_Debug_YOLOv5_Models_with_Weights_%26_Biases_.py/server)
-
     # Train and Debug Ultralytics YOLO Models with Weights & Biases
 
     In This notebook, you will use a pretrained object detector, fine-tune it to

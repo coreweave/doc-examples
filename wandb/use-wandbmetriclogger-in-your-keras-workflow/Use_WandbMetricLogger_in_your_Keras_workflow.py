@@ -53,8 +53,6 @@ def _():
 
     # Using WandbMetricsLogger in your Keras workflow
 
-    [![Open in molab](https://marimo.io/molab-shield.svg)](https://molab.marimo.io/github/wandb/examples/blob/main/marimo/use-wandbmetriclogger-in-your-keras-workflow/Use_WandbMetricLogger_in_your_Keras_workflow.py/server)
-
     This notebook introduces the `WandbMetricsLogger` callback for [experiment tracking](https://docs.wandb.ai/models/integrations/keras). It logs training and validation metrics along with system metrics to Weights & Biases.
 
 

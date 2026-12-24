@@ -62,8 +62,6 @@ def _():
 
     # Visualize LLM training progress with Weights & Biases Tables
 
-    [![Open in molab](https://marimo.io/molab-shield.svg)](https://molab.marimo.io/github/wandb/examples/blob/main/marimo/custom-progress-callback/Custom_Progress_Callback.py/server)
-
     Train GPT-2 on WikiText-2 and inspect how its next-token predictions change
     across epochs. A custom Hugging Face Trainer callback logs the same validation
     examples to Weights & Biases Tables, alongside the training metrics.

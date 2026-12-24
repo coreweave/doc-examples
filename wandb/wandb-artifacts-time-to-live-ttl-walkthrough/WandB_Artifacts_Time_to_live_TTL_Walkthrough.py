@@ -36,8 +36,6 @@ def _():
     mo.md(r"""
     # Weights & Biases Artifacts: Time-to-Live (TTL)
 
-    [![Open in molab](https://marimo.io/molab-shield.svg)](https://molab.marimo.io/github/wandb/examples/blob/main/marimo/wandb-artifacts-time-to-live-ttl-walkthrough/WandB_Artifacts_Time_to_live_TTL_Walkthrough.py/server)
-
     Use artifact TTL policies to schedule data retention. This notebook covers
     setting a policy before upload, changing a policy on an existing version,
     updating a collection of versions, and following artifact lineage.

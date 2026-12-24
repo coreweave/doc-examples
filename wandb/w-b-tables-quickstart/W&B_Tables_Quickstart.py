@@ -49,8 +49,6 @@ def _():
 
     # View & analyze model predictions during training
 
-    [![Open in molab](https://marimo.io/molab-shield.svg)](https://molab.marimo.io/github/wandb/examples/blob/main/marimo/w-b-tables-quickstart/W%26B_Tables_Quickstart.py/server)
-
     Train an MNIST classifier and log a Table of labeled prediction examples
     after each epoch. Use the images, predictions, and class probabilities to
     inspect mistakes that an aggregate accuracy score cannot explain.

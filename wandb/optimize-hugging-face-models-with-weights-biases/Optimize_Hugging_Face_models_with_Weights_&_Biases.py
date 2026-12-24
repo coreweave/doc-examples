@@ -73,8 +73,6 @@ def _():
     <img class="wandb-config-logo--light" src="https://raw.githubusercontent.com/wandb/docs/main/icons/Endorsed_primary_blackwhite.svg" width="400" alt="Weights & Biases by CoreWeave" />
     <img class="wandb-config-logo--dark" src="https://raw.githubusercontent.com/wandb/docs/main/icons/Endorsed_primary_goldwhite.svg" width="400" alt="Weights & Biases by CoreWeave" />
 
-    [![Open in molab](https://marimo.io/molab-shield.svg)](https://molab.marimo.io/github/wandb/examples/blob/main/marimo/optimize-hugging-face-models-with-weights-biases/Optimize_Hugging_Face_models_with_Weights_%26_Biases.py/server)
-
     # Track Hugging Face training with Weights & Biases
 
     This notebook shows two ways to connect Hugging Face training to Weights & Biases.

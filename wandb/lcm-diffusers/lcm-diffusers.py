@@ -32,8 +32,6 @@ def _():
     mo.md(r"""
     # Image Generation with Consistency Models using Diffusers
 
-    [![Open in molab](https://marimo.io/molab-shield.svg)](https://molab.marimo.io/github/wandb/examples/blob/main/marimo/lcm-diffusers/lcm-diffusers.py/server)
-
     This notebook demonstrates how to:
 
     - Generate images from text with [Latent Consistency Models](https://huggingface.co/docs/diffusers/api/pipelines/latent_consistency_models) and [Diffusers](https://huggingface.co/docs/diffusers).

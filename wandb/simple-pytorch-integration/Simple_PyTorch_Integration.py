@@ -63,8 +63,6 @@ def _():
 
     # Weights & Biases + PyTorch
 
-    [![Open in molab](https://marimo.io/molab-shield.svg)](https://molab.marimo.io/github/wandb/examples/blob/main/marimo/simple-pytorch-integration/Simple_PyTorch_Integration.py/server)
-
     In this notebook you will learn how to integrate Weights & Biases with your PyTorch code to add experiment tracking to your pipeline.
 
     The example trains a small convolutional network on every fifth MNIST image:

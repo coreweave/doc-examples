@@ -54,8 +54,6 @@ def _():
 
     # Using Keras Evaluation Callbacks with Weights & Biases
 
-    [![Open in molab](https://marimo.io/molab-shield.svg)](https://molab.marimo.io/github/wandb/examples/blob/main/marimo/use-wandbevalcallback-in-your-keras-workflow/Use_WandbEvalCallback_in_your_Keras_workflow.py/server)
-
     This notebook introduces `WandbEvalCallback`, an abstract callback you can subclass to visualize datasets and model predictions using Weights & Biases Tables. The evaluation callback uploads validation images as an Artifact and retrieves their table for reuse in each epoch's prediction table.
 
     > Note: marimo notebooks are reactive. marimo tracks dependencies between cells and runs them in the required order. This notebook places helper functions at the end because they aren’t central to its learning objectives, even when earlier cells use them.
