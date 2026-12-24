@@ -54,8 +54,6 @@ def _():
 
     # Using WandbModelCheckpoint in your Keras workflow
 
-    [![Open in molab](https://marimo.io/molab-shield.svg)](https://molab.marimo.io/github/wandb/examples/blob/main/marimo/use-wandbmodelcheckpoint-in-your-keras-workflow/Use_WandbModelCheckpoint_in_your_Keras_workflow.py/server)
-
     This notebook introduces the `WandbModelCheckpoint` callback. It saves Keras
     model checkpoints and logs them as versioned Weights & Biases [Artifacts](https://docs.wandb.ai/models/artifacts).
     Use `WandbMetricsLogger` alongside it to track training and validation metrics.

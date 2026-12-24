@@ -51,7 +51,6 @@ def _():
     Use [Weights & Biases](https://wandb.com) for machine learning experiment tracking, dataset versioning, and project collaboration.
 
     # Log (Almost) Anything with Weights & Biases Media
-    [![Open in molab](https://marimo.io/molab-shield.svg)](https://molab.marimo.io/github/wandb/examples/blob/main/marimo/log-almost-anything-with-w-b-media/Log_%28Almost%29_Anything_with_W%26B_Media.py/server)
 
     Learn how to log numeric metrics and rich media to Weights & Biases. Each
     section uses a small generated example or a downloaded asset to demonstrate

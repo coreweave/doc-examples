@@ -62,8 +62,6 @@ def _():
     <img class="wandb-config-logo--dark" src="https://raw.githubusercontent.com/wandb/docs/main/icons/Endorsed_primary_goldwhite.svg" width="400" alt="Weights & Biases by CoreWeave" />
 
     # Organizing Hyperparameter Sweeps in PyTorch with Weights & Biases
-
-    [![Open in molab](https://marimo.io/molab-shield.svg)](https://molab.marimo.io/github/wandb/examples/blob/main/marimo/organizing-hyperparameter-sweeps-in-pytorch-with-w-b/Organizing_Hyperparameter_Sweeps_in_PyTorch_with_W%26B.py/server)
     """)
     return
 

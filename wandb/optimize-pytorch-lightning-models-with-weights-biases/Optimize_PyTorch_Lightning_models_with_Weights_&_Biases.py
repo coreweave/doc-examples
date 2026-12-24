@@ -58,8 +58,6 @@ def _():
 
     # Track PyTorch Lightning training with Weights & Biases
 
-    [![Open in molab](https://marimo.io/molab-shield.svg)](https://molab.marimo.io/github/wandb/examples/blob/main/marimo/optimize-pytorch-lightning-models-with-weights-biases/Optimize_PyTorch_Lightning_models_with_Weights_%26_Biases.py/server)
-
     Train an MNIST classifier and use `WandbLogger` to record its hyperparameters,
     metrics, prediction examples, and checkpoints. Lightning organizes the training
     loop, while the logger sends the values recorded with `self.log()` to Weights & Biases.

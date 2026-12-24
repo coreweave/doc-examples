@@ -51,8 +51,6 @@ def _():
 
     # Tune a TensorFlow model with Weights & Biases Sweeps
 
-    [![Open in molab](https://marimo.io/molab-shield.svg)](https://molab.marimo.io/github/wandb/examples/blob/main/marimo/hyperparameter-optimization-in-tensorflow-using-w-b-sweeps/Hyperparameter_Optimization_in_TensorFlow_using_W%26B_Sweeps.py/server)
-
     A sweep is a collection of experiments that explores a hyperparameter search
     space. In this notebook, each trial trains the same MNIST digit classifier with a
     different batch size and learning rate. Weights & Biases selects the settings, and its

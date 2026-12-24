@@ -46,8 +46,6 @@ def _():
     mo.md(r"""
     # ColabFold with Weights & Biases: Align, Fold, Log
 
-    [![Open in molab](https://marimo.io/molab-shield.svg)](https://molab.marimo.io/github/wandb/examples/blob/main/marimo/alphafold-with-w-b-align-fold-log/AlphaFold_with_W%26B_Align%2C_Fold%2C_Log.py/server)
-
     <img src="https://i.imgur.com/4ta7Arm.png" alt="Weights & Biases" />
 
     This notebook uses [ColabFold](https://github.com/sokrypton/ColabFold) to

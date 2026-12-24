@@ -40,8 +40,6 @@ def _():
     <img class="wandb-config-logo--light" src="https://raw.githubusercontent.com/wandb/docs/main/icons/Endorsed_primary_blackwhite.svg" width="400" alt="Weights & Biases by CoreWeave" />
     <img class="wandb-config-logo--dark" src="https://raw.githubusercontent.com/wandb/docs/main/icons/Endorsed_primary_goldwhite.svg" width="400" alt="Weights & Biases by CoreWeave" />
 
-    [![Open in molab](https://marimo.io/molab-shield.svg)](https://molab.marimo.io/github/wandb/examples/blob/main/marimo/configs-in-w-b/Configs_in_W%26B.py/server)
-
     # Save experiment configurations with Weights & Biases
 
     A [run's `config`](https://docs.coreweave.com/products/wandb/track/config) records the settings you supply for an experiment, such as

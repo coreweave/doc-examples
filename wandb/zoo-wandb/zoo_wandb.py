@@ -25,8 +25,6 @@ def _():
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    [![Open in molab](https://marimo.io/molab-shield.svg)](https://molab.marimo.io/github/wandb/examples/blob/main/marimo/convert/zoo-wandb/zoo_wandb.py/server)
-
     <img src="http://wandb.me/logo-im-png" width="400" alt="Weights & Biases" />
     """)
     return

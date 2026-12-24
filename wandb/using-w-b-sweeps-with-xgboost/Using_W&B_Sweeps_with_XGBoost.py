@@ -4,8 +4,8 @@
 #     "marimo>=0.24.0",
 #     "numpy>=1.26",
 #     "scikit-learn>=1.5",
-#     "wandb>=0.30.0",
-#     "xgboost>=2.1,<3.3",  # Preserve the tree-versus-linear booster notebook.
+#     "wandb==0.32.0",
+#     "xgboost==3.2.0",  # Preserve the tree-versus-linear booster notebook.
 # ]
 #
 # [tool.marimo.runtime]
@@ -14,14 +14,16 @@
 
 import marimo
 
-__generated_with = "0.25.1"
+__generated_with = "0.26.1"
 app = marimo.App(
     width="medium",
     app_title="Weights & Biases Sweeps with XGBoost",
+    auto_download=["html"],
 )
 
 with app.setup:
     from urllib.request import urlopen
+    import os
 
     import marimo as mo
     from numpy import loadtxt
@@ -58,8 +60,6 @@ def _():
 
     # Using Weights & Biases Sweeps with XGBoost
 
-    [![Open in molab](https://marimo.io/molab-shield.svg)](https://molab.marimo.io/github/wandb/examples/blob/main/marimo/using-w-b-sweeps-with-xgboost/Using_W%26B_Sweeps_with_XGBoost.py/server)
-
     Hyperparameter sweeps search combinations of model settings and record
     their performance. In This notebook, compare XGBoost's tree and linear
     boosters while exploring learning rate, tree depth, and row sampling.
@@ -73,7 +73,6 @@ def _():
     This notebook runs on a CPU. On macOS, install the OpenMP runtime with
     `brew install libomp` before starting the notebook if it is not installed.
     """)
-    return
 
 
 @app.cell(hide_code=True)
@@ -85,7 +84,6 @@ def _():
     and select **Connect to Weights & Biases**. Enter your key each time you start
     a fresh molab session. The key stays in memory for that session.
     """)
-    return
 
 
 @app.cell(hide_code=True)
@@ -107,11 +105,10 @@ def _():
     mo.md(r"""
     If the verification cell below is marked stale after you submit the form, run it to verify your key.
     """)
-    return
 
 
 @app.cell(hide_code=True)
-def _():
+def _(wandb_api_form):
     from wandb.sdk.lib.service.service_connection import (
         WandbApiFailedError as _WandbApiFailedError,
     )
@@ -123,7 +120,13 @@ def _():
     try:
         _api = wandb.Api(api_key=_api_key, timeout=15)
         _viewer = _api.viewer
-        wandb.setup(wandb.Settings(api_key=_api_key, base_url=_api.settings["base_url"]))
+        _base_url = _api.settings["base_url"]
+        wandb.setup(wandb.Settings(api_key=_api_key, base_url=_base_url))
+        # wandb.agent() calls wandb.teardown() between trials, which clears
+        # in-memory auth. Set env vars so the agent can re-authenticate.
+        os.environ["WANDB_API_KEY"] = _api_key
+        if _base_url:
+            os.environ["WANDB_BASE_URL"] = _base_url
     except (wandb.errors.Error, _WandbApiFailedError, ValueError):
         mo.stop(
             True,
@@ -164,11 +167,10 @@ def _():
 
     > If the project doesn't exist, Weights & Biases creates it when the first run starts, provided you have write access.
     """)
-    return
 
 
 @app.cell(hide_code=True)
-def _():
+def _(available_entities):
     from html import escape as _escape
 
     def _validate_wandb_target(value):
@@ -217,10 +219,8 @@ def _():
     return (wandb_setup_form,)
 
 
-
-
 @app.cell(hide_code=True)
-def _():
+def _(wandb_setup_form):
     mo.stop(wandb_setup_form.value is None)
 
     _submission = wandb_setup_form.value
@@ -232,8 +232,6 @@ def _():
 
     mo.callout(f"Using {entity} entity and {project} project.", kind="success")
     return entity, project
-
-
 
 
 @app.cell(hide_code=True)
@@ -255,7 +253,6 @@ def _():
     applies them only to tree models. Their sampled values are still recorded
     in every run’s config. Filter to tree runs when comparing those parameters.
     """)
-    return
 
 
 @app.cell
@@ -288,7 +285,6 @@ def _():
     Running this cell creates a new sweep. To add trials to the same sweep,
     rerun only the agent cell below with the existing `sweep_id`.
     """)
-    return
 
 
 @app.cell
@@ -310,7 +306,6 @@ def _():
     Because the sweep uses this held-out split to select hyperparameters, it
     serves as validation data. Use a separate test set for a final evaluation.
     """)
-    return
 
 
 @app.cell
@@ -336,7 +331,6 @@ def _():
 
     The context manager finishes each run before the next trial begins.
     """)
-    return
 
 
 @app.cell
@@ -395,7 +389,6 @@ def _():
     project, and the same training function and dataset. The count applies to
     each agent, rather than the whole sweep.
     """)
-    return
 
 
 @app.cell
@@ -408,7 +401,6 @@ def _(entity, project, sweep_id, train):
         entity=entity,
         project=project,
     )
-    return
 
 
 @app.cell(hide_code=True)
@@ -433,7 +425,6 @@ def _():
     selecting by validation accuracy, evaluate the chosen model on a separate test
     set instead of continuing to tune against the same held-out examples.
     """)
-    return
 
 
 if __name__ == "__main__":

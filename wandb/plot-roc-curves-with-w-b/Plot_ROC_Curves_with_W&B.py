@@ -70,8 +70,6 @@ def _():
 
     # Plot ROC Curves with Weights & Biases
 
-    [![Open in molab](https://marimo.io/molab-shield.svg)](https://molab.marimo.io/github/wandb/examples/blob/main/marimo/plot-roc-curves-with-w-b/Plot_ROC_Curves_with_W%26B.py/server)
-
     Learn to log multiclass ROC curves with `wandb.plot.roc_curve()`. This notebook
     trains a classification head on a frozen, ImageNet-trained InceptionV3 model
     to identify ten groups of living things from an iNaturalist image sample.

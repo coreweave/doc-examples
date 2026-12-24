@@ -51,8 +51,6 @@ def _():
 
     # Weights & Biases Report API Quickstart
 
-    [![Open in molab](https://marimo.io/molab-shield.svg)](https://molab.marimo.io/github/wandb/examples/blob/main/marimo/report-api-quickstart/Report_API_Quickstart.py/server)
-
     Use Workspaces and Reports API ([wandb-workspaces](https://github.com/wandb/wandb-workspaces)) to create and
     customize Weights & Biases Reports. A report combines narrative blocks with panel grids. A grid’s runsets
     select the runs to include, and its panels visualize data from those runs.
