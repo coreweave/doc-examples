@@ -5,3 +5,7 @@
 
 # marimo session cache
 **/__marimo__/**
+
+# Keras model files
+*.keras
+*.h5
