@@ -137,7 +137,7 @@ def _():
     def _notify_submission(_value):
         mo.status.toast(
             "Credentials submitted",
-            "Run the next cell to verify them with W&B.",
+            "Run the next cell to verify them with Weights & Biases.",
         )
 
     wandb_api_form = (
@@ -163,8 +163,8 @@ def _():
 @app.cell(hide_code=True)
 def _():
     mo.md(r"""
-    After submitting the API key, run the following cell to verify the
-    credentials and load your available W&B entities.
+    After submitting your Forge API key, run the following cell to verify the
+    credentials and load your available Weights & Biases entities.
     """)
     return
 
@@ -192,7 +192,7 @@ def _(wandb_api_form):
 
     mo.stop(
         not _login_ok,
-        mo.callout("Check your API key or saved credentials, then connect again.", kind="danger"),
+        mo.callout("Check your Forge API key or saved credentials, then connect again.", kind="danger"),
     )
 
     try:
@@ -202,7 +202,7 @@ def _(wandb_api_form):
         mo.stop(
             True,
             mo.callout(
-                "W&B verified the credentials but could not retrieve your account entities.",
+                "Weights & Biases verified the credentials but could not retrieve your account entities.",
                 kind="danger",
             ),
         )
@@ -218,7 +218,7 @@ def _(wandb_api_form):
     mo.stop(
         not available_entities,
         mo.callout(
-            "W&B authenticated successfully, but no personal or team entities were found.",
+            "Weights & Biases authenticated successfully, but no personal or team entities were found.",
             kind="danger",
         ),
     )
@@ -240,7 +240,7 @@ def _():
     - Weights & Biases team entity.
     - A name for your [project](https://docs.coreweave.com/products/wandb/track/project-page#projects). The default project is `alphafold`.
 
-    Then select **Use this W&B target**.
+    Then select **Use this Weights & Biases target**.
 
     > If the project doesn't exist, Weights & Biases creates it when the first run starts, provided you have write access.
     """)
@@ -249,19 +249,24 @@ def _():
 
 @app.cell(hide_code=True)
 def _(available_entities):
+    from html import escape as _escape
+
     def _validate_wandb_target(value):
         if value is None:
             return None
         if not value["entity"]:
-            return "Select a W&B entity."
+            return "Select a Weights & Biases entity."
         if not value["project"].strip():
             return "Enter a project name."
         return None
 
-    def _notify_wandb_submission(_value):
+    def _notify_wandb_submission(value):
+        if value is None:
+            return
+        destination = _escape(f"{value['entity']}/{value['project'].strip()}")
         mo.status.toast(
-            "W&B target selected",
-            "Run the next cell to confirm the destination.",
+            "Destination selected",
+            f"<code>{destination}</code>",
         )
 
     wandb_setup_form = (
@@ -270,7 +275,7 @@ def _(available_entities):
             entity=mo.ui.dropdown(
                 options=available_entities,
                 value=available_entities[0],
-                label="W&B entity",
+                label="Weights & Biases entity",
                 searchable=True,
                 full_width=True,
             ),
@@ -281,7 +286,7 @@ def _(available_entities):
             ),
         )
         .form(
-            submit_button_label="Use this W&B target",
+            submit_button_label="Use this Weights & Biases target",
             validate=_validate_wandb_target,
             on_change=_notify_wandb_submission,
             bordered=True,
@@ -302,6 +307,8 @@ def _(wandb_setup_form):
 
     entity = _entity
     project = _project
+
+    mo.callout(f"Using {entity} entity and {project} project.", kind="success")
     return entity, project
 
 

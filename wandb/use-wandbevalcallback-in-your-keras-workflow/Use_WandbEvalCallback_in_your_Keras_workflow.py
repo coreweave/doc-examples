@@ -104,7 +104,7 @@ def _():
 @app.cell(hide_code=True)
 def _():
     mo.md(r"""
-    After submitting the API key, run the following cell to verify the
+    After submitting your Forge API key, run the following cell to verify the
     credentials and load your available Weights & Biases entities.
     """)
     return
@@ -133,7 +133,7 @@ def _(wandb_api_form):
 
     mo.stop(
         not _login_ok,
-        mo.callout("Check your API key or saved credentials, then connect again.", kind="danger"),
+        mo.callout("Check your Forge API key or saved credentials, then connect again.", kind="danger"),
     )
 
     try:
@@ -190,6 +190,8 @@ def _():
 
 @app.cell(hide_code=True)
 def _(available_entities):
+    from html import escape as _escape
+
     def _validate_wandb_target(value):
         if value is None:
             return None
@@ -199,10 +201,13 @@ def _(available_entities):
             return "Enter a project name."
         return None
 
-    def _notify_wandb_submission(_value):
+    def _notify_wandb_submission(value):
+        if value is None:
+            return
+        destination = _escape(f"{value['entity']}/{value['project'].strip()}")
         mo.status.toast(
-            "Weights & Biases target selected",
-            "Run the next cell to confirm the destination.",
+            "Destination selected",
+            f"<code>{destination}</code>",
         )
 
     wandb_setup_form = (
@@ -243,6 +248,8 @@ def _(wandb_setup_form):
 
     entity = _entity
     project = _project
+
+    mo.callout(f"Using {entity} entity and {project} project.", kind="success")
     return entity, project
 
 

@@ -75,7 +75,7 @@ def _(mo):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    After submitting the API key, run the following cell to verify the
+    After submitting your Forge API key, run the following cell to verify the
     credentials and load your available Weights & Biases entities.
     """)
     return
@@ -104,7 +104,7 @@ def _(mo, wandb, wandb_api_form):
 
     mo.stop(
         not _login_ok,
-        mo.callout("Check your API key or saved credentials, then connect again.", kind="danger"),
+        mo.callout("Check your Forge API key or saved credentials, then connect again.", kind="danger"),
     )
 
     try:
@@ -161,6 +161,8 @@ def _(mo):
 
 @app.cell(hide_code=True)
 def _(available_entities, mo):
+    from html import escape as _escape
+
     def _validate_wandb_target(value):
         if value is None:
             return None
@@ -170,10 +172,13 @@ def _(available_entities, mo):
             return "Enter a project name."
         return None
 
-    def _notify_wandb_submission(_value):
+    def _notify_wandb_submission(value):
+        if value is None:
+            return
+        destination = _escape(f"{value['entity']}/{value['project'].strip()}")
         mo.status.toast(
-            "Weights & Biases target selected",
-            "Run the next cell to confirm the destination.",
+            "Destination selected",
+            f"<code>{destination}</code>",
         )
 
     wandb_setup_form = (
@@ -214,7 +219,9 @@ def _(mo, wandb_setup_form):
 
     entity = _entity
     project = _project
-    return
+
+    mo.callout(f"Using {entity} entity and {project} project.", kind="success")
+    return entity, project
 
 
 @app.cell(hide_code=True)
@@ -369,8 +376,10 @@ def _(get_training_model):
 
 @app.cell
 def _(
+    entity,
     model_train,
     model_validate,
+    project,
     test_ds,
     train_acc,
     train_ds,
@@ -380,7 +389,7 @@ def _(
     wandb,
 ):
     # Train the model for 5 epochs
-    with wandb.init() as run:
+    with wandb.init(entity=entity, project=project) as run:
         for epoch in range(5):
             # Run the model through train and test sets respectively
             for (features, labels) in train_ds:
@@ -423,9 +432,9 @@ def _(mo):
 
 
 @app.cell
-def _(CLASSES, X_test_1, model, np, wandb):
+def _(CLASSES, X_test_1, entity, model, np, project, wandb):
     # Grab random images from the test and make predictions using model
-    with wandb.init() as run_tests:
+    with wandb.init(entity=entity, project=project) as run_tests:
         predictions = []
         images = []
 
@@ -467,8 +476,8 @@ def _(model):
 
 
 @app.cell
-def _(model, tf, wandb):
-    with wandb.init() as run_histogram:
+def _(entity, model, project, tf, wandb):
+    with wandb.init(entity=entity, project=project) as run_histogram:
 
         for layer in model.layers:
             if isinstance(layer, tf.keras.layers.Conv2D) or isinstance(layer, tf.keras.layers.Dense):

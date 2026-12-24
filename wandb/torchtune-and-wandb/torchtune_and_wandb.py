@@ -15,7 +15,7 @@
 
 import marimo
 
-__generated_with = "0.25.1"
+__generated_with = "0.25.2"
 app = marimo.App(
     width="medium",
     app_title="LoRA fine-tuning with Weights & Biases",
@@ -58,7 +58,6 @@ def _():
 
     # Fine-tune SmolLM2 with LoRA and Weights & Biases
 
-    [![Open in molab](https://marimo.io/molab-shield.svg)](https://molab.marimo.io/github/wandb/examples/blob/main/marimo/torchtune-and-wandb/torchtune_and_wandb.py/server)
 
     This notebook uses [Transformers](https://huggingface.co/docs/transformers) and
     [PEFT](https://huggingface.co/docs/peft) to fine-tune a small language model
@@ -116,14 +115,14 @@ def _():
 @app.cell(hide_code=True)
 def _():
     mo.md(r"""
-    After submitting the API key, run the following cell to verify the
+    After submitting your Forge API key, run the following cell to verify the
     credentials and load your available Weights & Biases entities.
     """)
     return
 
 
 @app.cell(hide_code=True)
-def _():
+def _(wandb_api_form):
     from wandb.sdk.lib.service.service_connection import (
         WandbApiFailedError as _WandbApiFailedError,
     )
@@ -145,7 +144,7 @@ def _():
 
     mo.stop(
         not _login_ok,
-        mo.callout("Check your API key or saved credentials, then connect again.", kind="danger"),
+        mo.callout("Check your Forge API key or saved credentials, then connect again.", kind="danger"),
     )
 
     try:
@@ -201,7 +200,9 @@ def _():
 
 
 @app.cell(hide_code=True)
-def _():
+def _(available_entities):
+    from html import escape as _escape
+
     def _validate_wandb_target(value):
         if value is None:
             return None
@@ -211,10 +212,13 @@ def _():
             return "Enter a project name."
         return None
 
-    def _notify_wandb_submission(_value):
+    def _notify_wandb_submission(value):
+        if value is None:
+            return
+        destination = _escape(f"{value['entity']}/{value['project'].strip()}")
         mo.status.toast(
-            "Weights & Biases target selected",
-            "Run the next cell to confirm the destination.",
+            "Destination selected",
+            f"<code>{destination}</code>",
         )
 
     wandb_setup_form = (
@@ -245,10 +249,8 @@ def _():
     return (wandb_setup_form,)
 
 
-
-
 @app.cell(hide_code=True)
-def _():
+def _(wandb_setup_form):
     mo.stop(wandb_setup_form.value is None)
 
     _submission = wandb_setup_form.value
@@ -258,9 +260,8 @@ def _():
     entity = _entity
     project = _project
 
+    mo.callout(f"Using {entity} entity and {project} project.", kind="success")
     return entity, project
-
-
 
 
 @app.cell(hide_code=True)
