@@ -238,6 +238,12 @@ def _(
     torch,
     tqdm,
 ):
+    # Adapted from the PyTorch Ignite MNIST example.
+    # https://github.com/pytorch/ignite/blob/v0.3.0/examples/mnist/mnist.py
+    # Copyright (c) 2018, PyTorch team.
+    # Licensed under the BSD 3-Clause License.
+    # See THIRD_PARTY_NOTICES.txt in this directory.
+
     class Net(nn.Module):
         def __init__(self):
             super(Net, self).__init__()
